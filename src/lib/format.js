@@ -35,6 +35,12 @@ export function timeAgo(when, nowMs = Date.now()) {
   return `${day}일 전`;
 }
 
+/** 자동 확인 주기(ms) → 사람이 읽는 라벨. 60000 → '1분' (노드 모니터·전송 큐 공용) */
+export function everyLabel(ms) {
+  const min = Math.round(ms / 60000);
+  return min >= 1 ? `${min}분` : `${Math.round(ms / 1000)}초`;
+}
+
 /**
  * 절대 시각 — 'YYYY-MM-DD HH:mm'. 입력은 epoch ms 또는 ISO 문자열.
  *

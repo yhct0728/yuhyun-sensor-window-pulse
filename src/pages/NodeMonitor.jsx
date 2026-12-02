@@ -12,16 +12,10 @@ import StartGuide from '../components/onboarding/StartGuide.jsx';
 import { usePulse, SYNC_INTERVAL_MS } from '../lib/store.jsx';
 import { useTick } from '../hooks/useTick.js';
 import * as folderApi from '../lib/folderApi.js';
-import { timeAgo } from '../lib/format.js';
+import { timeAgo, everyLabel } from '../lib/format.js';
 import { showToast } from '../components/ui/Toast.jsx';
 
 const GUIDE_SEEN_KEY = 'pulse:guideSeen';
-
-/** 자동 확인 주기(ms) → 사람이 읽는 라벨. 60000 → '1분' */
-function everyLabel(ms) {
-  const min = Math.round(ms / 60000);
-  return min >= 1 ? `${min}분` : `${Math.round(ms / 1000)}초`;
-}
 
 export default function NodeMonitor({ dark, setDark, onOpenNode, onRegister }) {
   const { detectedFiles, refreshFiles, loadNodesFromBackend, syncAll, lastSyncAt, syncing } = usePulse();

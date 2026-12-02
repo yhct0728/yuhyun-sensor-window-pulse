@@ -15,6 +15,7 @@ import { receptionOf } from './reception.js';
 import { CHANNEL_TYPE_SEED } from './channelCatalog.js';
 import { resolveSensors } from './sensorModel.js';
 import { classifyFormat, isDateLike } from './formatClassify.js';
+import { setupIssue } from './fillAll.js';
 import { ingestSensorCode, sensorTypeUnit, guessSensorTypeFromName } from './backendApi.js';
 import * as folderApi from './folderApi.js';
 
@@ -471,10 +472,7 @@ export function PulseProvider({ children }) {
   const syncNode = useCallback(async (node, opts = {}) => {
     // 전송 전제조건 — 못 갖췄으면 "전송 불가"와 이유를 남긴다. 조용히 건너뛰면 화면이 직전 상태
     //   (예: 전송 완료)에 멈춰 아무도 모른다(2026-09 실사고: 종류가 빈 노드 5개가 멈춘 채 방치).
-    const issue = !node?.sourceFile ? '원본 파일 없음'
-      : !node.sensorType ? '계측기 종류 미지정'
-      : !(Array.isArray(node.sensors) && node.sensors.length) ? '센서 구성 없음'
-      : null;
+    const issue = setupIssue(node); // 채우기 창의 사전 점검과 같은 규칙(lib/fillAll.js)
     if (issue) {
       if (node && (node.transmit !== 'failed' || node.txIssue !== issue)) {
         setNodes((cur) => cur.map((n) => (n.id === node.id ? { ...n, transmit: 'failed', txIssue: issue } : n)));
@@ -607,32 +605,13 @@ export function PulseProvider({ children }) {
     return { sent, nodes: synced };
   }, [nodes, syncNode]);
 
-  /** 지금 재전송 (TODO IPC: ingest:retry). 메모리 시뮬: 전송완료로. */
-  const retryNode = useCallback((id) => {
-    setNodes((cur) =>
-      cur.map((n) =>
-        n.id === id
-          ? { ...n, transmit: 'sent', buffer: 0, retry: n.retry + 1 }
-          : n,
-      ),
-    );
-  }, []);
+  // (제거됨) retryNode / retryAll — 실제로 보내지 않고 표시만 "전송 완료"로 바꾸던 시뮬레이션.
+  //   전송 큐 페이지가 이걸 써서 "전체 재전송"을 눌러도 아무것도 안 갔다(ADR-0024). 이제 syncNode / syncAll.
 
   /** 버퍼 비우기 (TODO IPC: ingest:flush). */
   const flushNode = useCallback((id) => {
     setNodes((cur) =>
       cur.map((n) => (n.id === id ? { ...n, buffer: 0, transmit: 'sent' } : n)),
-    );
-  }, []);
-
-  /** 전체 재전송 (대기 건 일괄). */
-  const retryAll = useCallback(() => {
-    setNodes((cur) =>
-      cur.map((n) =>
-        n.transmit === 'sent'
-          ? n
-          : { ...n, transmit: 'sent', buffer: 0, retry: n.retry + 1 },
-      ),
     );
   }, []);
 
@@ -842,9 +821,7 @@ export function PulseProvider({ children }) {
       setSensorLifecycle,
       updateNodeInterval,
       updateMonitoringFrom,
-      retryNode,
       flushNode,
-      retryAll,
       addChannelType,
       removeChannelType,
       loadDefaults,
@@ -854,7 +831,7 @@ export function PulseProvider({ children }) {
       nodes, detectedFiles, channelTypes, watchFolder, ingest,
       refreshFiles, setWatchFolder, registerNode, registerNodes, autoImportFromFolder, deleteNode, loadNodesFromBackend,
       syncNode, syncAll, lastSyncAt, syncing, setSensorLifecycle, updateNodeInterval, updateMonitoringFrom,
-      retryNode, flushNode, retryAll, addChannelType, removeChannelType, loadDefaults,
+      flushNode, addChannelType, removeChannelType, loadDefaults,
       channelRanges, setChannelRange, saveChannelRanges, setChannelSensorType,
     ],
   );
